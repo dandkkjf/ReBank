@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RE:BANK — Симулятор банковского магната</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <style>
+        :root {
+            --bg: #0a0f1a;
+            --surface: #131a2b;
+            --surface2: #1a2338;
+            --border: #2a3550;
+            --text: #dce2f0;
+            --text2: #8896b0;
+            --green: #00c853;
+            --green-light: #69f0ae;
+            --gold: #ffc107;
+            --red: #ff5252;
+            --blue: #448aff;
+            --purple: #b388ff;
+            --radius: 14px;
+            --radius-sm: 8px;
+            --shadow: 0 6px 30px rgba(0,0,0,0.6);
+            --transition: 0.2s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+            background-image: radial-gradient(ellipse at 20% 20%, rgba(0,200,83,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 60%, rgba(0,200,83,0.02) 0%, transparent 50%);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px 20px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding: 16px 20px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+
+        .header .logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--green-light);
+            text-shadow: 0 0 30px rgba(0, 230, 118, 0.4);
+        }
+
+        .header .logo span {
+            color: var(--text);
+            font-weight: 400;
+        }
+
+        .month-badge {
+            background: var(--surface2);
+            border: 1px solid #00c853;
+            color: var(--green-light);
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+
+        .btn {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all var(--transition);
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: var(--green);
+            color: #000;
+            box-shadow: 0 2px 12px rgba(0, 200, 83, 0.35);
+        }
+
+        .btn-primary:hover {
+            background: var(--green-light);
+            box-shadow: 0 4px 20px rgba(105, 240, 174, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #00c853;
+            color: var(--green-light);
+        }
+
+        .btn-outline:hover {
+            background: rgba(0, 200, 83, 0.1);
+        }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            border-radius: 16px;
+        }
+
+        .btn-xs {
+            padding: 4px 10px;
+            font-size: 0.72rem;
+            border-radius: 12px;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 16px;
+            transition: all var(--transition);
+        }
+
+        .stat-card:hover {
+            border-color: #3d4f6b;
+        }
+
+        .stat-card .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text2);
+            margin-bottom: 4px;
+        }
+
+        .stat-card .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .stat-card .value.green {
+            color: var(--green-light);
+        }
+
+        .stat-card .value.gold {
+            color: var(--gold);
+        }
+
+        .stat-card .value.red {
+            color: var(--red);
+        }
+
+        .stat-card .sub {
+            font-size: 0.7rem;
+            color: var(--text2);
+            margin-top: 2px;
+        }
+
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 16px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 90px;
+            padding: 10px 12px;
+            border: none;
+            background: transparent;
+            color: var(--text2);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.85rem;
+            transition: all var(--transition);
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .tab-btn.active {
+            background: #00c85322;
+            color: var(--green-light);
+            font-weight: 700;
+            border: 1px solid #00c853;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 18px;
+        }
+
+        .panel h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+        th,
+        td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            color: var(--text2);
+            font-weight: 600;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            background: var(--surface2);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .badge-green {
+            background: rgba(0, 200, 83, 0.2);
+            color: var(--green-light);
+        }
+
+        .badge-gold {
+            background: rgba(255, 193, 7, 0.2);
+            color: var(--gold);
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .form-row label {
+            font-size: 0.8rem;
+            color: var(--text2);
+            margin-right: 4px;
+        }
+
+        .form-row input,
+        .form-row select {
+            padding: 8px 12px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .form-row input:focus,
+        .form-row select:focus {
+            border-color: var(--green);
+        }
+
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .slider-group input[type="range"] {
+            flex: 1;
+            min-width: 140px;
+            accent-color: var(--green);
+        }
+
+        .slider-value {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--green-light);
+            min-width: 45px;
+            text-align: center;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-height: 300px;
+            margin-top: 8px;
+        }
+
+        .chart-container canvas {
+            width: 100% !important;
+        }
+
+        .event-log {
+            max-height: 180px;
+            overflow-y: auto;
+            font-size: 0.78rem;
+            padding: 6px 0;
+        }
+
+        .event-log .event {
+            padding: 5px 10px;
+            border-radius: 6px;
+            margin-bottom: 3px;
+            font-weight: 500;
+        }
+
+        .event-positive {
+            background: rgba(0, 200, 83, 0.1);
+            color: var(--green-light);
+            border-left: 3px solid var(--green);
+        }
+
+        .event-negative {
+            background: rgba(255, 82, 82, 0.1);
+            color: #ff8a80;
+            border-left: 3px solid var(--red);
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 3000;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.85rem;
+            opacity: 0;
+            transform: translateX(120%);
+            transition: all 0.35s ease;
+            box-shadow: var(--shadow);
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .toast.warn {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .toast.info {
+            border-color: var(--blue);
+            color: #82b1ff;
+        }
+
+        .risk-indicator {
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+
+        .risk-low {
+            background: rgba(0, 200, 83, 0.15);
+            color: var(--green-light);
+        }
+
+        .risk-med {
+            background: rgba(255, 193, 7, 0.15);
+            color: var(--gold);
+        }
+
+        .risk-high {
+            background: rgba(255, 82, 82, 0.15);
+            color: var(--red);
+        }
+
+        @media (max-width:768px) {
+            .dashboard {
+                grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+                gap: 8px;
+            }
+            .stat-card {
+                padding: 10px 12px;
+            }
+            .header .logo {
+                font-size: 1.3rem;
+            }
+            .tab-btn {
+                padding: 8px 6px;
+                font-size: 0.72rem;
+                min-width: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">RE:<span>BANK</span></div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span class="month-badge" id="monthBadge">📅 Месяц 0</span>
+                <button class="btn btn-primary" id="btnNextMonth" onclick="processMonth()">▶ Следующий месяц</button>
+                <button class="btn btn-outline btn-sm" onclick="resetGame()">🔄 Сброс</button>
+            </div>
+        </div>
+        <div class="dashboard">
+            <div class="stat-card"><div class="label">💰 Капитал</div><div class="value green" id="valCapital">2 000 000 ₽</div><div class="sub">Собственные средства</div></div>
+            <div class="stat-card"><div class="label">🏦 Депозиты</div><div class="value gold" id="valDeposits">1 000 000 ₽</div><div class="sub">Средства клиентов</div></div>
+            <div class="stat-card"><div class="label">📋 Кредитный портфель</div><div class="value" id="valCreditPortfolio" style="color:#82b1ff;">0 ₽</div><div class="sub">Выдано кредитов</div></div>
+            <div class="stat-card"><div class="label">📈 Прибыль за месяц</div><div class="value" id="valMonthlyProfit" style="color:#b388ff;">0 ₽</div><div class="sub">Доходы − расходы</div></div>
+            <div class="stat-card"><div class="label">⭐ Репутация</div><div class="value gold" id="valReputation">60</div><div class="sub">Влияет на приток депозитов</div></div>
+        </div>
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="tab-credits">💳 Кредиты</button>
+            <button class="tab-btn" data-tab="tab-deposits">🏦 Депозиты</button>
+            <button class="tab-btn" data-tab="tab-investments">📊 Инвестиции</button>
+            <button class="tab-btn" data-tab="tab-upgrades">🔧 Улучшения</button>
+            <button class="tab-btn" data-tab="tab-chart">📉 График</button>
+        </div>
+        <div class="tab-content active" id="tab-credits">
+            <div class="panel">
+                <h3>💳 Выдача кредитов</h3>
+                <div class="form-row">
+                    <label>Сумма:</label>
+                    <input type="number" id="loanAmount" value="100000" step="1000" min="1000" style="width:120px;">
+                    <label>Ставка (%):</label>
+                    <input type="range" id="loanRateSlider" min="8" max="25" step="0.5" value="15" oninput="updateLoanRate(this.value)">
+                    <span class="slider-value" id="loanRateDisplay">15%</span>
+                </div>
+                <div class="form-row">
+                    <label>Срок:</label>
+                    <select id="loanTerm">
+                        <option value="6">6 мес</option>
+                        <option value="12" selected>12 мес</option>
+                        <option value="24">24 мес</option>
+                    </select>
+                    <label>Тип:</label>
+                    <select id="loanType">
+                        <option value="individual">Физлицо</option>
+                        <option value="business">Бизнес</option>
+                    </select>
+                    <span class="risk-indicator" id="riskIndicator">Риск: ~1.2%</span>
+                    <span id="loanPaymentPreview" style="font-size:0.8rem;color:var(--text2);">Платёж: ~9 000 ₽/мес</span>
+                </div>
+                <button class="btn btn-primary" onclick="issueLoan()" style="margin-top:6px;">✅ Выдать кредит</button>
+                <div style="margin-top:8px;font-size:0.8rem;color:var(--text2);" id="availableFundsLabel">Доступно: 3 000 000 ₽</div>
+            </div>
+            <div class="panel">
+                <h3>Активные кредиты</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Сумма</th><th>Ставка</th><th>Осталось мес.</th><th>Платёж/мес</th><th>Остаток</th></tr></thead>
+                        <tbody id="loansTableBody"><tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px;">Нет активных кредитов</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-deposits">
+            <div class="panel">
+                <h3>🏦 Управление депозитами</h3>
+                <div class="slider-group" style="margin-bottom:12px;">
+                    <span style="font-weight:600;">Ставка по депозитам:</span>
+                    <input type="range" id="depositRateSlider" min="1" max="12" step="0.5" value="3" oninput="updateDepositRate(this.value)">
+                    <span class="slider-value" id="depositRateDisplay">3%</span>
+                </div>
+                <p style="font-size:0.78rem;color:var(--text2);margin-bottom:8px;">
+                    📈 Высокая ставка привлекает больше вкладчиков, но увеличивает расходы.<br>
+                    💸 Ежемесячный расход на проценты: <span id="valDepositCost">~2 500 ₽</span>
+                </p>
+                <div style="display:flex;gap:16px;flex-wrap:wrap;">
+                    <div class="stat-card" style="flex:1;min-width:140px;"><div class="label">👥 Вкладчиков</div><div class="value gold" id="valDepositorCount">~500</div></div>
+                    <div class="stat-card" style="flex:1;min-width:140px;"><div class="label">📥 Приток / мес</div><div class="value green" id="valExpectedInflow">~55 000 ₽</div></div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-investments">
+            <div class="panel">
+                <h3>📊 Инвестиционные активы</h3>
+                <p style="font-size:0.78rem;color:var(--text2);margin-bottom:10px;">Цены меняются каждый месяц. Покупайте и продавайте за капитал банка.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;" id="investmentsGrid"></div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-upgrades">
+            <div class="panel">
+                <h3>🔧 Улучшения банка</h3>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;" id="upgradesGrid"></div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-chart">
+            <div class="panel">
+                <h3>📉 Динамика капитала</h3>
+                <div class="chart-container"><canvas id="capitalChart"></canvas></div>
+            </div>
+            <div class="panel">
+                <h3>📋 Журнал событий</h3>
+                <div class="event-log" id="eventLog"><div style="color:var(--text2);">Пока событий не было.</div></div>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+        const DEFAULT_STATE = {
+            capital: 2000000,
+            deposits: 1000000,
+            creditPortfolio: 0,
+            reputation: 60,
+            monthlyProfit: 0,
+            depositRate: 3,
+            month: 0,
+            loans: [],
+            investments: {
+                stocks: { quantity: 0, avgPrice: 1000, name: 'Акции', icon: '📈', volatility: 0.25 },
+                bonds: { quantity: 0, avgPrice: 500, name: 'Облигации', icon: '📋', volatility: 0.10 },
+                crypto: { quantity: 0, avgPrice: 3000, name: 'Криптовалюта', icon: '₿', volatility: 0.45 }
+            },
+            currentPrices: { stocks: 1000, bonds: 500, crypto: 3000 },
+            upgrades: { riskAnalysis: false, marketing: false, vip: false, cybersecurity: false },
+            capitalHistory: [{ month: 0, capital: 2000000 }],
+            eventLog: [],
+            loanIdCounter: 1
+        };
+
+        let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+
+        function loadGame() {
+            try {
+                const saved = localStorage.getItem('rebank_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state = { ...DEFAULT_STATE, ...parsed };
+                    state.investments = { ...DEFAULT_STATE.investments, ...(parsed.investments || {}) };
+                    for (const key of ['stocks', 'bonds', 'crypto']) {
+                        state.investments[key] = { ...DEFAULT_STATE.investments[key], ...(state.investments[key] ||
+                                {}) };
+                    }
+                    state.currentPrices = { ...DEFAULT_STATE.currentPrices, ...(parsed.currentPrices || {}) };
+                    state.upgrades = { ...DEFAULT_STATE.upgrades, ...(parsed.upgrades || {}) };
+                    state.capitalHistory = parsed.capitalHistory || DEFAULT_STATE.capitalHistory;
+                    state.eventLog = parsed.eventLog || [];
+                    state.loans = parsed.loans || [];
+                    state.loanIdCounter = parsed.loanIdCounter || 1;
+                } else {
+                    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                }
+            } catch (e) {
+                state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+        }
+
+        function saveGame() {
+            try {
+                localStorage.setItem('rebank_v2', JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function resetGame() {
+            state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            saveGame();
+            updateAllUI();
+            showToast('🔄 Игра сброшена', 'info');
+        }
+
+        function formatMoney(num) {
+            if (Math.abs(num) >= 1e6) return (num / 1e6).toFixed(2) + ' млн';
+            return Math.round(num).toLocaleString('ru-RU');
+        }
+
+        function getAvailableFunds() {
+            const invCost = Object.keys(state.investments).reduce((sum, key) => sum + state.investments[key].quantity *
+                state.investments[key].avgPrice, 0);
+            return state.capital + state.deposits - state.creditPortfolio - invCost;
+        }
+
+        function calcMonthlyPayment(amount, annualRate, termMonths) {
+            const r = annualRate / 12;
+            if (r === 0) return amount / termMonths;
+            return amount * (r * Math.pow(1 + r, termMonths)) / (Math.pow(1 + r, termMonths) - 1);
+        }
+
+        function calcDefaultRisk(rate, type) {
+            let base = type === 'individual' ? 0.01 : 0.007;
+            let mod = 1 + (rate - 0.10) / 0.3;
+            if (mod < 0.4) mod = 0.4;
+            let repMod = 1 - state.reputation / 150;
+            let risk = base * mod * repMod;
+            if (state.upgrades.riskAnalysis) risk *= 0.8;
+            return Math.min(risk, 0.2);
+        }
+
+        function getDepositInflow() {
+            const base = 40000;
+            const repMod = 1 + state.reputation / 80;
+            const rateMod = 0.2 + state.depositRate / 4;
+            let inflow = base * repMod * rateMod;
+            if (state.upgrades.marketing) inflow *= 1.3;
+            return Math.round(inflow);
+        }
+
+        function getDepositCost() {
+            return Math.round(state.deposits * (state.depositRate / 100) / 12);
+        }
+
+        function processMonth() {
+            if (state.capital <= 0) return;
+            let totalInterest = 0;
+            let totalPrincipal = 0;
+            let totalDefaults = 0;
+            const newLog = [];
+            const survivingLoans = [];
+
+            for (const loan of state.loans) {
+                if (loan.remainingMonths <= 0 || loan.remainingBalance <= 0) continue;
+                const risk = calcDefaultRisk(loan.annualRate, loan.type);
+                if (Math.random() < risk) {
+                    const loss = loan.remainingBalance;
+                    totalDefaults += loss;
+                    state.creditPortfolio -= loss;
+                    state.capital -= loss;
+                    newLog.push({ type: 'negative', text: `💥 Дефолт по кредиту #${loan.id} на ${formatMoney(loss)}` });
+                    continue;
+                }
+                const interest = loan.remainingBalance * loan.annualRate / 12;
+                let principal = loan.monthlyPayment - interest;
+                if (principal > loan.remainingBalance) principal = loan.remainingBalance;
+                loan.remainingBalance -= principal;
+                loan.remainingMonths -= 1;
+                totalInterest += interest;
+                totalPrincipal += principal;
+                state.creditPortfolio -= principal;
+                if (loan.remainingBalance <= 0.01 || loan.remainingMonths <= 0) {
+                    newLog.push({ type: 'positive', text: `✅ Кредит #${loan.id} погашен` });
+                } else {
+                    survivingLoans.push(loan);
+                }
+            }
+            state.loans = survivingLoans;
+            state.creditPortfolio = Math.max(0, Math.round(state.creditPortfolio * 100) / 100);
+
+            const depositCost = getDepositCost();
+            state.capital -= depositCost;
+            const inflow = getDepositInflow();
+            state.deposits += inflow;
+
+            for (const key of ['stocks', 'bonds', 'crypto']) {
+                const inv = state.investments[key];
+                const change = (Math.random() - 0.48) * inv.volatility * 2;
+                state.currentPrices[key] = Math.max(1, Math.round(state.currentPrices[key] * (1 + change) * 100) / 100);
+            }
+
+            if (Math.random() < 0.3) {
+                const positive = Math.random() < 0.45;
+                if (positive) {
+                    const r = Math.random();
+                    if (r < 0.5) {
+                        const gain = Math.round(state.capital * 0.12);
+                        state.capital += gain;
+                        newLog.push({ type: 'positive', text: `🎉 Приток инвесторов! +${formatMoney(gain)}` });
+                    } else {
+                        state.reputation = Math.min(100, state.reputation + 8);
+                        newLog.push({ type: 'positive', text: `📊 Рейтинг повышен! +8 репутации` });
+                    }
+                } else {
+                    const mitigation = state.upgrades.cybersecurity ? 0.5 : 1;
+                    const r = Math.random();
+                    if (r < 0.4) {
+                        const loss = Math.round(state.deposits * 0.08 * mitigation);
+                        state.deposits = Math.max(0, state.deposits - loss);
+                        newLog.push({ type: 'negative', text: `🏃 Отток депозитов: -${formatMoney(loss)}` });
+                    } else if (r < 0.75) {
+                        const loss = Math.round(state.creditPortfolio * 0.15 * mitigation);
+                        state.creditPortfolio = Math.max(0, state.creditPortfolio - loss);
+                        state.capital -= loss;
+                        newLog.push({ type: 'negative', text: `💥 Крупный дефолт: -${formatMoney(loss)}` });
+                    } else {
+                        const fine = Math.round(state.capital * 0.04 * mitigation);
+                        state.capital -= fine;
+                        newLog.push({ type: 'negative', text: `🏛 Проверка ЦБ, штраф: -${formatMoney(fine)}` });
+                    }
+                }
+            }
+
+            state.monthlyProfit = Math.round((totalInterest - depositCost - totalDefaults) * 100) / 100;
+            state.capital = Math.round(state.capital * 100) / 100;
+            state.deposits = Math.round(Math.max(0, state.deposits) * 100) / 100;
+            state.creditPortfolio = Math.round(Math.max(0, state.creditPortfolio) * 100) / 100;
+            state.month += 1;
+            state.capitalHistory.push({ month: state.month, capital: state.capital });
+            state.eventLog = [...newLog, ...state.eventLog].slice(0, 40);
+            saveGame();
+            updateAllUI();
+            if (state.capital <= 0) {
+                showToast('💀 Банк разорён!', 'error');
+            } else if (newLog.length > 0) {
+                const hasNeg = newLog.some(e => e.type === 'negative');
+                showToast(hasNeg ? '⚠️ Произошли события' : '✅ Месяц завершён', hasNeg ? 'warn' : 'info');
+            }
+        }
+
+        function issueLoan() {
+            const amount = parseFloat(document.getElementById('loanAmount').value);
+            const rate = parseFloat(document.getElementById('loanRateSlider').value) / 100;
+            const term = parseInt(document.getElementById('loanTerm').value);
+            const type = document.getElementById('loanType').value;
+            if (!amount || amount <= 0) return;
+            const available = getAvailableFunds();
+            if (amount > available) {
+                showToast('⚠️ Недостаточно средств', 'warn');
+                return;
+            }
+            const monthly = calcMonthlyPayment(amount, rate, term);
+            const loan = {
+                id: state.loanIdCounter++,
+                originalAmount: amount,
+                annualRate: rate,
+                termMonths: term,
+                remainingMonths: term,
+                monthlyPayment: Math.round(monthly * 100) / 100,
+                remainingBalance: amount,
+                type: type
+            };
+            state.loans.push(loan);
+            state.creditPortfolio += amount;
+            state.capital -= amount;
+            saveGame();
+            updateAllUI();
+            showToast('✅ Кредит #' + loan.id + ' выдан', 'info');
+        }
+
+        function updateDepositRate(val) {
+            state.depositRate = parseFloat(val);
+            document.getElementById('depositRateDisplay').textContent = val + '%';
+            updateDepositInfo();
+            saveGame();
+        }
+
+        function updateDepositInfo() {
+            document.getElementById('depositRateSlider').value = state.depositRate;
+            document.getElementById('depositRateDisplay').textContent = state.depositRate + '%';
+            document.getElementById('valDepositCost').textContent = '~' + formatMoney(getDepositCost()) + ' ₽';
+            document.getElementById('valExpectedInflow').textContent = '~' + formatMoney(getDepositInflow()) + ' ₽';
+            document.getElementById('valDepositorCount').textContent = '~' + Math.round(state.deposits / 2000);
+        }
+
+        function buyInvestment(key) {
+            const price = state.currentPrices[key];
+            if (getAvailableFunds() < price) {
+                showToast('⚠️ Недостаточно средств', 'warn');
+                return;
+            }
+            const inv = state.investments[key];
+            inv.avgPrice = inv.quantity === 0 ? price : Math.round(((inv.avgPrice * inv.quantity + price) / (inv
+                .quantity + 1)) * 100) / 100;
+            inv.quantity += 1;
+            state.capital -= price;
+            saveGame();
+            updateAllUI();
+        }
+
+        function sellInvestment(key) {
+            const inv = state.investments[key];
+            if (inv.quantity <= 0) return;
+            const price = state.currentPrices[key];
+            state.capital += price;
+            inv.quantity -= 1;
+            if (inv.quantity <= 0) inv.avgPrice = DEFAULT_STATE.investments[key].avgPrice;
+            saveGame();
+            updateAllUI();
+        }
+
+        const UPGRADES = [
+            { key: 'riskAnalysis', name: 'Анализ рисков', icon: '🔍', desc: 'Снижает дефолты на 20%', cost: 250000 },
+            { key: 'marketing', name: 'Маркетинг', icon: '📢', desc: 'Приток депозитов +30%', cost: 150000 },
+            { key: 'vip', name: 'VIP-обслуживание', icon: '👑', desc: '+10 репутации сразу', cost: 200000 },
+            { key: 'cybersecurity', name: 'Кибербезопасность', icon: '🛡', desc: 'Урон от событий -50%', cost: 300000 }
+        ];
+
+        function purchaseUpgrade(key) {
+            if (state.upgrades[key]) return;
+            const def = UPGRADES.find(u => u.key === key);
+            if (state.capital < def.cost) {
+                showToast('⚠️ Недостаточно капитала', 'warn');
+                return;
+            }
+            state.capital -= def.cost;
+            state.upgrades[key] = true;
+            if (key === 'vip') state.reputation = Math.min(100, state.reputation + 10);
+            saveGame();
+            updateAllUI();
+            showToast('✅ Улучшение «' + def.name + '» куплено', 'info');
+        }
+
+        function updateLoanRate(val) {
+            document.getElementById('loanRateDisplay').textContent = parseFloat(val).toFixed(1) + '%';
+            updateLoanPreview();
+        }
+
+        function updateLoanPreview() {
+            const amount = parseFloat(document.getElementById('loanAmount').value) || 0;
+            const rate = parseFloat(document.getElementById('loanRateSlider').value) / 100;
+            const term = parseInt(document.getElementById('loanTerm').value);
+            const type = document.getElementById('loanType').value;
+            const payment = calcMonthlyPayment(amount, rate, term);
+            document.getElementById('loanPaymentPreview').textContent = 'Платёж: ~' + formatMoney(Math.round(payment)) +
+                ' ₽/мес';
+            const risk = calcDefaultRisk(rate, type);
+            const riskEl = document.getElementById('riskIndicator');
+            riskEl.textContent = 'Риск: ~' + (risk * 100).toFixed(1) + '%';
+            riskEl.className = 'risk-indicator ';
+            riskEl.classList.add(risk < 0.02 ? 'risk-low' : risk < 0.05 ? 'risk-med' : 'risk-high');
+        }
+
+        function renderLoans() {
+            const tbody = document.getElementById('loansTableBody');
+            if (state.loans.length === 0) {
+                tbody.innerHTML =
+                    '<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px;">Нет активных кредитов</td></tr>';
+                return;
+            }
+            tbody.innerHTML = state.loans.map(l => `
+                <tr>
+                    <td><strong>${formatMoney(l.originalAmount)} ₽</strong></td>
+                    <td>${(l.annualRate*100).toFixed(1)}%</td>
+                    <td>${l.remainingMonths} мес.</td>
+                    <td>${formatMoney(l.monthlyPayment)} ₽</td>
+                    <td>${formatMoney(l.remainingBalance)} ₽</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderInvestments() {
+            const grid = document.getElementById('investmentsGrid');
+            const keys = ['stocks', 'bonds', 'crypto'];
+            grid.innerHTML = keys.map(key => {
+                const inv = state.investments[key];
+                const price = state.currentPrices[key];
+                const value = inv.quantity * price;
+                const cost = inv.quantity * inv.avgPrice;
+                const pnl = value - cost;
+                const pnlStr = (pnl >= 0 ? '+' : '') + formatMoney(pnl);
+                return `
+                    <div class="stat-card" style="text-align:center;">
+                        <div style="font-size:2rem;">${inv.icon}</div>
+                        <div style="font-weight:700;">${inv.name}</div>
+                        <div style="font-size:1.3rem;font-weight:700;color:var(--gold)">${formatMoney(price)} ₽</div>
+                        <div style="font-size:0.7rem;color:var(--text2);">Кол-во: ${inv.quantity} | Ср.цена: ${formatMoney(inv.avgPrice)} ₽</div>
+                        <div style="font-size:0.75rem;color:${pnl>=0?'var(--green-light)':'var(--red)'};">P&L: ${pnlStr} ₽</div>
+                        <div style="margin-top:8px;display:flex;gap:4px;justify-content:center;">
+                            <button class="btn btn-primary btn-xs" onclick="buyInvestment('${key}')" ${getAvailableFunds()<price?'disabled':''}>Купить</button>
+                            <button class="btn btn-outline btn-xs" onclick="sellInvestment('${key}')" ${inv.quantity<=0?'disabled':''}>Продать</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderUpgrades() {
+            const grid = document.getElementById('upgradesGrid');
+            grid.innerHTML = UPGRADES.map(def => {
+                const owned = state.upgrades[def.key];
+                return `
+                    <div class="stat-card" style="text-align:center;${owned?'border-color:var(--green);':''}">
+                        <div style="font-size:2rem;">${def.icon}</div>
+                        <div style="font-weight:700;">${def.name}</div>
+                        <div style="font-size:0.72rem;color:var(--text2);margin:4px 0;">${def.desc}</div>
+                        ${owned ? '<span class="badge badge-green">✅ Куплено</span>' :
+                        `<div style="font-weight:700;color:var(--gold);">${formatMoney(def.cost)} ₽</div>
+                         <button class="btn btn-primary btn-sm" onclick="purchaseUpgrade('${def.key}')" ${state.capital<def.cost?'disabled':''}>Купить</button>`}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderEventLog() {
+            const el = document.getElementById('eventLog');
+            if (state.eventLog.length === 0) {
+                el.innerHTML = '<div style="color:var(--text2);">Пока событий не было.</div>';
+                return;
+            }
+            el.innerHTML = state.eventLog.slice(0, 15).map(e =>
+                `<div class="event ${e.type==='positive'?'event-positive':'event-negative'}">${e.text}</div>`
+            ).join('');
+        }
+
+        let chartInstance = null;
+
+        function updateChart() {
+            const canvas = document.getElementById('capitalChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const data = state.capitalHistory;
+            const labels = data.map(d => 'Месяц ' + d.month);
+            const values = data.map(d => d.capital);
+            if (chartInstance) {
+                chartInstance.data.labels = labels;
+                chartInstance.data.datasets[0].data = values;
+                chartInstance.update('none');
+            } else {
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'Капитал (₽)',
+                            data: values,
+                            borderColor: '#69f0ae',
+                            backgroundColor: 'rgba(105,240,174,0.08)',
+                            fill: true,
+                            tension: 0.3,
+                            borderWidth: 3,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#69f0ae'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: '#dce2f0' } } },
+                        scales: {
+                            x: { ticks: { color: '#8896b0', maxTicksLimit: 12 }, grid: { color: '#ffffff10' } },
+                            y: { ticks: { color: '#8896b0', callback: v => formatMoney(v) + ' ₽' },
+                            grid: { color: '#ffffff10' } }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateAllUI() {
+            document.getElementById('valCapital').textContent = formatMoney(state.capital) + ' ₽';
+            document.getElementById('valDeposits').textContent = formatMoney(state.deposits) + ' ₽';
+            document.getElementById('valCreditPortfolio').textContent = formatMoney(state.creditPortfolio) + ' ₽';
+            document.getElementById('valMonthlyProfit').textContent = formatMoney(state.monthlyProfit) + ' ₽';
+            document.getElementById('valReputation').textContent = Math.round(state.reputation);
+            document.getElementById('monthBadge').textContent = '📅 Месяц ' + state.month;
+            document.getElementById('availableFundsLabel').textContent = 'Доступно: ' + formatMoney(Math.max(0, Math.floor(
+                getAvailableFunds()))) + ' ₽';
+            const profitEl = document.getElementById('valMonthlyProfit');
+            profitEl.style.color = state.monthlyProfit >= 0 ? '#b388ff' : '#ff5252';
+            updateDepositInfo();
+            renderLoans();
+            renderInvestments();
+            renderUpgrades();
+            renderEventLog();
+            updateChart();
+        }
+
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast ' + type + ' show';
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                btn.classList.add('active');
+                const target = document.getElementById(btn.dataset.tab);
+                if (target) {
+                    target.classList.add('active');
+                    if (btn.dataset.tab === 'tab-chart') setTimeout(updateChart, 150);
+                }
+            });
+        });
+
+        document.getElementById('loanAmount').addEventListener('input', updateLoanPreview);
+        document.getElementById('loanRateSlider').addEventListener('input', function() { updateLoanRate(this.value); });
+        document.getElementById('loanTerm').addEventListener('change', updateLoanPreview);
+        document.getElementById('loanType').addEventListener('change', updateLoanPreview);
+        document.addEventListener('keydown', e => { if (e.key === ' ' && document.activeElement === document.body) { e
+                .preventDefault();
+                processMonth(); } });
+
+        loadGame();
+        updateAllUI();
+    </script>
+</body>
+</html>
